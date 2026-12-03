@@ -39,6 +39,19 @@ BEGIN CATCH
 END CATCH;
 GO
 
+-- Puede ejecutar Partido (ABM de su dominio)
+BEGIN TRY
+    EXEC SP.uspPartido_Registrar @IdFase = 1, @IdSede = 1, @IdMundial = 1, @Eq1 = 1, @Eq2 = 2, @Fecha = '2026-01-01', @HoraUTC = '15:00', @HoraLocal = '12:00', @Asistencia = 0;
+    PRINT 'PERMITIDO OK: EXECUTE en SP.uspPartido_Registrar';
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() IN (229, 230, 15151, 916, 262)
+        PRINT 'DENEGADO (inesperado): EXECUTE en SP.uspPartido_Registrar -> ' + ERROR_MESSAGE();
+    ELSE
+        PRINT 'PERMITIDO OK: EXECUTE en SP.uspPartido_Registrar (error de negocio ' + CAST(ERROR_NUMBER() AS VARCHAR) + '): ' + ERROR_MESSAGE();
+END CATCH;
+GO
+
 PRINT '--- usr_carga: PRUEBAS QUE DEBEN DENEGARSE ---';
 GO
 
@@ -74,6 +87,19 @@ END TRY
 BEGIN CATCH
     IF ERROR_NUMBER() IN (229, 230, 15151, 916, 262)
         PRINT 'DENEGADO OK: CambioConvocatoria no permitido para Cargador -> ' + ERROR_MESSAGE();
+    ELSE
+        PRINT 'DENEGADO OK (error ' + CAST(ERROR_NUMBER() AS VARCHAR) + '): ' + ERROR_MESSAGE();
+END CATCH;
+GO
+
+-- No puede ejecutar alineación (es del cuerpo técnico/DT)
+BEGIN TRY
+    EXEC SP.uspAlineacion_Registrar @IdPartido = 1, @IdJugador = 1, @Rol = 'Titular', @PosicionCancha = 'DEL', @Esquema = '4-3-3';
+    PRINT 'PERMITIDO (inesperado): EXECUTE en SP.uspAlineacion_Registrar';
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() IN (229, 230, 15151, 916, 262)
+        PRINT 'DENEGADO OK: Alineacion no permitido para Cargador -> ' + ERROR_MESSAGE();
     ELSE
         PRINT 'DENEGADO OK (error ' + CAST(ERROR_NUMBER() AS VARCHAR) + '): ' + ERROR_MESSAGE();
 END CATCH;

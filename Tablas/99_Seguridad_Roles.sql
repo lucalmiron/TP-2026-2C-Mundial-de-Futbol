@@ -69,13 +69,24 @@ BEGIN
     GRANT CONTROL ON SCHEMA::publicidad TO [rol_Administrador];
 
     -- ---------- rol_CargadorResultados ----------
-    -- Puede ejecutar SP de ABM y transacciones (esquemas completos)
-    GRANT EXECUTE ON SCHEMA::SP TO [rol_CargadorResultados];
-    GRANT EXECUTE ON SCHEMA::SPTRANS TO [rol_CargadorResultados];
+    -- Oficil de acta / operador de partido: solo ABM de Partido y transacciones de eventos
+    GRANT EXECUTE ON SP.uspPartido_Registrar TO [rol_CargadorResultados];
+    GRANT EXECUTE ON SP.uspPartido_Update TO [rol_CargadorResultados];
+    -- NO uspPartido_Bajar (no borra partidos)
+    -- Transacciones de eventos (viven en SPTRANS)
+    GRANT EXECUTE ON SPTRANS.uspGol_Registrar TO [rol_CargadorResultados];
+    GRANT EXECUTE ON SPTRANS.uspGol_Bajar TO [rol_CargadorResultados];
+    GRANT EXECUTE ON SPTRANS.uspAmonestacion_Registrar TO [rol_CargadorResultados];
+    GRANT EXECUTE ON SPTRANS.uspAmonestacion_Bajar TO [rol_CargadorResultados];
+    GRANT EXECUTE ON SPTRANS.uspSustitucion_Registrar TO [rol_CargadorResultados];
+    GRANT EXECUTE ON SPTRANS.uspSustitucion_Bajar TO [rol_CargadorResultados];
     -- NO puede ejecutar cambio de convocatoria (es del cuerpo técnico/médico)
     DENY EXECUTE ON SPTRANS.uspCambioConvocatoria_Registrar TO [rol_CargadorResultados];
     DENY EXECUTE ON SPTRANS.uspCambioConvocatoria_Bajar TO [rol_CargadorResultados];
-    -- Puede leer catalogos
+    -- NO puede ejecutar alineación (es del cuerpo técnico/DT)
+    DENY EXECUTE ON SP.uspAlineacion_Registrar TO [rol_CargadorResultados];
+    DENY EXECUTE ON SP.uspAlineacion_Bajar TO [rol_CargadorResultados];
+    -- Puede leer catálogos
     GRANT SELECT ON SCHEMA::equipos TO [rol_CargadorResultados];
     GRANT SELECT ON SCHEMA::sedes TO [rol_CargadorResultados];
     GRANT SELECT ON SCHEMA::partidos TO [rol_CargadorResultados];
