@@ -40,6 +40,9 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'rol_Consulta' AND type = 'R')
         EXEC('CREATE ROLE rol_Consulta');
 
+    IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'rol_CuerpoTecnico' AND type = 'R')
+        EXEC('CREATE ROLE rol_CuerpoTecnico');
+
     PRINT 'Roles de seguridad creados/verificados.';
 END
 GO
@@ -66,9 +69,12 @@ BEGIN
     GRANT CONTROL ON SCHEMA::publicidad TO [rol_Administrador];
 
     -- ---------- rol_CargadorResultados ----------
-    -- Puede ejecutar SP de ABM y transacciones
+    -- Puede ejecutar SP de ABM y transacciones (esquemas completos)
     GRANT EXECUTE ON SCHEMA::SP TO [rol_CargadorResultados];
     GRANT EXECUTE ON SCHEMA::SPTRANS TO [rol_CargadorResultados];
+    -- NO puede ejecutar cambio de convocatoria (es del cuerpo técnico/médico)
+    DENY EXECUTE ON SPTRANS.uspCambioConvocatoria_Registrar TO [rol_CargadorResultados];
+    DENY EXECUTE ON SPTRANS.uspCambioConvocatoria_Bajar TO [rol_CargadorResultados];
     -- Puede leer catalogos
     GRANT SELECT ON SCHEMA::equipos TO [rol_CargadorResultados];
     GRANT SELECT ON SCHEMA::sedes TO [rol_CargadorResultados];
@@ -139,6 +145,39 @@ BEGIN
     DENY INSERT, UPDATE, DELETE ON SCHEMA::partidos TO [rol_Consulta];
     DENY INSERT, UPDATE, DELETE ON SCHEMA::arbitros TO [rol_Consulta];
     DENY INSERT, UPDATE, DELETE ON SCHEMA::publicidad TO [rol_Consulta];
+
+    -- ---------- rol_CuerpoTecnico ----------
+    -- Puede ejecutar SPs de cambio de convocatoria (viven en SPTRANS)
+    GRANT EXECUTE ON SPTRANS.uspCambioConvocatoria_Registrar TO [rol_CuerpoTecnico];
+    GRANT EXECUTE ON SPTRANS.uspCambioConvocatoria_Bajar TO [rol_CuerpoTecnico];
+    -- Puede ejecutar SPs de alineación (viven en SP) - DT arma la formación
+    GRANT EXECUTE ON SP.uspAlineacion_Registrar TO [rol_CuerpoTecnico];
+    GRANT EXECUTE ON SP.uspAlineacion_Bajar TO [rol_CuerpoTecnico];
+    -- Lectura de catálogos necesarios para validar
+    GRANT SELECT ON SCHEMA::equipos TO [rol_CuerpoTecnico];
+    GRANT SELECT ON SCHEMA::sedes TO [rol_CuerpoTecnico];
+    GRANT SELECT ON SCHEMA::partidos TO [rol_CuerpoTecnico];
+    -- NO puede ejecutar otros SPs de transacción (eventos de partido: los carga el árbitro/oficiales)
+    DENY EXECUTE ON SPTRANS.uspGol_Registrar TO [rol_CuerpoTecnico];
+    DENY EXECUTE ON SPTRANS.uspGol_Bajar TO [rol_CuerpoTecnico];
+    DENY EXECUTE ON SPTRANS.uspAmonestacion_Registrar TO [rol_CuerpoTecnico];
+    DENY EXECUTE ON SPTRANS.uspAmonestacion_Bajar TO [rol_CuerpoTecnico];
+    DENY EXECUTE ON SPTRANS.uspSustitucion_Registrar TO [rol_CuerpoTecnico];
+    DENY EXECUTE ON SPTRANS.uspSustitucion_Bajar TO [rol_CuerpoTecnico];
+    -- NO puede ejecutar reportes
+    DENY EXECUTE ON SP.uspReporte_Goleadores TO [rol_CuerpoTecnico];
+    DENY EXECUTE ON SP.uspReporte_Tarjetas TO [rol_CuerpoTecnico];
+    DENY EXECUTE ON SP.uspReporte_Arbitraje TO [rol_CuerpoTecnico];
+    DENY EXECUTE ON SP.uspReporte_Publicidad TO [rol_CuerpoTecnico];
+    DENY EXECUTE ON SP.uspReporte_Convocados TO [rol_CuerpoTecnico];
+    DENY EXECUTE ON SP.uspReporte_Partidos TO [rol_CuerpoTecnico];
+    DENY EXECUTE ON SP.uspReporte_Primetime TO [rol_CuerpoTecnico];
+    -- NO escribe directamente en tablas
+    DENY INSERT, UPDATE, DELETE ON SCHEMA::equipos TO [rol_CuerpoTecnico];
+    DENY INSERT, UPDATE, DELETE ON SCHEMA::sedes TO [rol_CuerpoTecnico];
+    DENY INSERT, UPDATE, DELETE ON SCHEMA::partidos TO [rol_CuerpoTecnico];
+    DENY INSERT, UPDATE, DELETE ON SCHEMA::arbitros TO [rol_CuerpoTecnico];
+    DENY INSERT, UPDATE, DELETE ON SCHEMA::publicidad TO [rol_CuerpoTecnico];
 
     PRINT 'Permisos de roles configurados.';
 END

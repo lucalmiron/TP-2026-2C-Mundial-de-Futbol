@@ -174,7 +174,7 @@ GO
 :r $(TP_BDDA)\Tablas\100_Seguridad_Usuarios.sql
 GO
 -- Entrega 9 / Fase 1: vistas planas para Power BI (requiere roles de la E8).
-:r $(TP_BDDA)\Tablas\105_Vistas_Reportes.sql
+:r $(TP_BDDA)\Tablas\106_Vistas_Reportes.sql
 GO
 
 USE [MUNDIALtesting];
@@ -265,7 +265,7 @@ GO
 :r $(TP_BDDA)\Tablas\100_Seguridad_Usuarios.sql
 GO
 -- Entrega 9 / Fase 1: vistas planas para Power BI (requiere roles de la E8).
-:r $(TP_BDDA)\Tablas\105_Vistas_Reportes.sql
+:r $(TP_BDDA)\Tablas\106_Vistas_Reportes.sql
 GO
 PRINT 'Instalacion de entrega 5 finalizada en MUNDIALtesting.';
 GO

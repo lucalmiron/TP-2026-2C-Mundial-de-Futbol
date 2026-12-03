@@ -66,5 +66,18 @@ BEGIN CATCH
 END CATCH;
 GO
 
+-- No puede ejecutar cambio de convocatoria (es del cuerpo técnico)
+BEGIN TRY
+    EXEC SPTRANS.uspCambioConvocatoria_Registrar @seleccion = 1, @egreso = 1, @ingreso = 2, @fecha = '2026-01-01', @motivo = 'Prueba';
+    PRINT 'PERMITIDO (inesperado): EXECUTE en SPTRANS.uspCambioConvocatoria_Registrar';
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() IN (229, 230, 15151, 916, 262)
+        PRINT 'DENEGADO OK: CambioConvocatoria no permitido para Cargador -> ' + ERROR_MESSAGE();
+    ELSE
+        PRINT 'DENEGADO OK (error ' + CAST(ERROR_NUMBER() AS VARCHAR) + '): ' + ERROR_MESSAGE();
+END CATCH;
+GO
+
 REVERT;
 GO
