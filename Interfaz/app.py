@@ -103,7 +103,7 @@ def consultar_varias(consultas):
 # --------------------------------------------------------------------------
 # Cifrado del motivo de convocatoria (Entrega 8)
 # El alta cifra con SP.uspSeguridad_CifrarMotivoCambioConvocatoria. Aqui solo se
-# descifra bajo pedido, y unicamente para el rol Administrador: el resto de los
+# descifra bajo pedido, y unicamente para Administrador y Cuerpo tecnico: el resto de los
 # perfiles recibe el VARBINARY tal cual (formatear() lo muestra en hexadecimal).
 # --------------------------------------------------------------------------
 SP_DESCIFRAR_MOTIVO = "SP.uspSeguridad_DescifrarMotivoCambioConvocatoria"
@@ -209,7 +209,7 @@ DATASETS = {
         ORDER BY PA.NOMBRE, J.Numero""",
     # Motivo se guarda cifrado (VARBINARY, AES-128). Se devuelve tal cual (en hex,
     # ver formatear()) y el endpoint /api/datos/convocatoria lo descifra solo para
-    # el rol Administrador, llamando al SP de la Entrega 8.
+    # los roles con permiso "descifrar" (Administrador y Cuerpo técnico), llamando al SP de la Entrega 8.
     "convocatoria": """
         SELECT C.IdCambio AS [ID], PS.NOMBRE AS [Selección], C.Fecha AS [Fecha],
                PEE.Nombre AS [Sale], PEI.Nombre AS [Entra], C.Motivo AS [Motivo]
@@ -692,8 +692,8 @@ def _manejar_error_odbc(exc):
 # ROLES (Entrega 9): el frontend manda el rol elegido en el header X-Rol y
 # aca se valida en TODOS los endpoints /api/*. Cada rol de la interfaz equivale
 # a un rol de SQL Server del TP (Administrador -> rol_Administrador,
-# Consulta -> rol_Consulta). Es un control de interfaz: el control real de
-# permisos sobre los datos sigue siendo el de SQL Server.
+# Cuerpo técnico -> rol_CuerpoTecnico, Consulta -> rol_Consulta). Es un control
+# de interfaz: el control real de permisos sobre los datos sigue siendo el de SQL Server.
 #   consultar -> /api/datos, /api/resumen    abm -> /api/abm*
 #   importar  -> /api/importar*              reportes -> /api/reportes*
 # ==========================================================================
@@ -702,19 +702,29 @@ PUBLICIDAD = {"anunciantes", "campanias", "publicidades", "espacios"}
 # Entidades ABM del Cargador de resultados: solo lo que se carga a medida que pasan los partidos
 # (el partido incluye la tanda de penales, que va por /api/abm/partidos/<pk>/tanda).
 RESULTADOS = {"partidos", "goles", "eventos", "amonestaciones", "sustituciones", "alineaciones", "arbitrajes"}
+# Entidades ABM del Cuerpo técnico (rol_CuerpoTecnico): arma alineaciones y gestiona
+# los cambios de convocatoria por lesión (alta y baja, sin modificación).
+CUERPO_TECNICO = {"alineaciones", "cambios-convocatoria"}
 # "convocatoria" queda fuera de los datos deportivos del Cargador: esa vista muestra
-# el motivo cifrado y solo está disponible para Consulta y Administrador.
+# el motivo (cifrado salvo para Administrador y Cuerpo técnico); no está para el Cargador ni el Gestor.
 SIN_PUBLICIDAD = set(DATASETS) - {"publicidad", "convocatoria"}
+# El Cuerpo técnico puede leer los catálogos de equipos, sedes y partidos. La vista
+# "cambios" queda afuera porque consulta publicidad.Motivo, y "arbitros"/"publicidad"
+# porque el rol no tiene SELECT en esos esquemas.
+DATOS_CUERPO_TECNICO = {"partidos", "selecciones", "jugadores", "convocatoria", "tecnicos",
+                        "sedes", "goles", "tarjetas"}
 ROL_PERMISOS = {
     # permisos: areas de la API; abm: entidades ABM permitidas (None = todas); baja: puede eliminar
     # datos: vistas de /api/datos permitidas (None = todas); reportes_ids: reportes permitidos (None = todos)
-    # descifrar: único permiso que ve el Motivo de convocatoria en texto plano.
+    # descifrar: permiso que ve el Motivo de convocatoria en texto plano (Administrador y Cuerpo técnico).
     "Administrador":          {"permisos": {"consultar", "abm", "importar", "reportes"}, "abm": None, "baja": True,
                                "datos": None, "reportes_ids": None, "descifrar": True},
     "Gestor de publicidad":   {"permisos": {"consultar", "abm", "reportes"}, "abm": PUBLICIDAD, "baja": False,
                                "datos": {"publicidad", "sedes"}, "reportes_ids": {"publicidad"}, "descifrar": False},
     "Cargador de resultados": {"permisos": {"consultar", "abm"}, "abm": RESULTADOS, "baja": False,
                                "datos": SIN_PUBLICIDAD, "reportes_ids": set(), "descifrar": False},
+    "Cuerpo técnico":         {"permisos": {"consultar", "abm"}, "abm": CUERPO_TECNICO, "baja": True,
+                               "datos": DATOS_CUERPO_TECNICO, "reportes_ids": set(), "descifrar": True},
     "Consulta":               {"permisos": {"consultar", "reportes"}, "abm": set(), "baja": False,
                                "datos": None, "reportes_ids": None, "descifrar": False},
 }
@@ -728,14 +738,25 @@ def _permiso_de_ruta(path):
 
 
 def _rol_actual():
-    return ROL_PERMISOS.get(request.headers.get("X-Rol", ""))
+    return ROL_PERMISOS.get(_rol_header())
+
+
+def _rol_header():
+    """Lee X-Rol y tolera que el navegador envíe el acento como UTF-8 (latin-1 al decodificar)."""
+    rol = request.headers.get("X-Rol", "")
+    if rol not in ROL_PERMISOS:
+        try:
+            rol = rol.encode("latin-1").decode("utf-8")
+        except (UnicodeEncodeError, UnicodeDecodeError):
+            pass
+    return rol
 
 
 @app.before_request
 def _controlar_rol():
     if not request.path.startswith("/api/"):
         return None
-    rol = request.headers.get("X-Rol", "")
+    rol = _rol_header()
     cfg = ROL_PERMISOS.get(rol)
     if cfg is None:
         return jsonify(error="Sesión sin rol: elegí un usuario para continuar."), 401
@@ -785,7 +806,7 @@ def abm_datos(nombre):
     opciones = consultar_varias(consultas)
     filas = opciones.pop("__filas")
     if nombre == "cambios-convocatoria" and _rol_actual()["descifrar"]:
-        # El ABM lo ve solo el Administrador: le mostramos el motivo en claro,
+        # El ABM lo ven Administrador y Cuerpo técnico: les mostramos el motivo en claro,
         # igual que en la vista de Consultar. Si falta la Entrega 8 se deja el hex.
         try:
             filas = descifrar_motivos_dicts(filas)
@@ -1199,7 +1220,7 @@ def api_datos(nombre):
         res = consultar(sql)
         if nombre == "convocatoria":
             # Por defecto el motivo viaja cifrado (hex del VARBINARY). Solo el
-            # Administrador pide el descifrado al SP con EXECUTE AS OWNER.
+            # Administrador y Cuerpo técnico piden el descifrado al SP con EXECUTE AS OWNER.
             res["cifrado"] = True
             if _rol_actual()["descifrar"]:
                 try:

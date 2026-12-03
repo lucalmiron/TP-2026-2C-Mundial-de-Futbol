@@ -11,6 +11,10 @@
 -- ============================================
 -- Se muestran los nombres (pais y jugadores) para que el reporte sea legible;
 -- en la tabla se guardan los Id de seleccion y de jugador.
+use MUNDIAL
+go
+
+
 SELECT
     c.IdCambio,
     pa.NOMBRE AS Seleccion,

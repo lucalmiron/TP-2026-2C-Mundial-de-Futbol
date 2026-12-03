@@ -489,6 +489,7 @@
             <option>Administrador</option>
             <option>Gestor de publicidad</option>
             <option>Cargador de resultados</option>
+            <option>Cuerpo técnico</option>
             <option>Consulta</option>
           </select>
           <p class="nota">Acceso de demostración: el usuario y la contraseña no se validan.</p>
@@ -590,7 +591,7 @@
       case 'Fase': case 'Grupo': return '<td><span class="caja b">' + esc(v) + '</span></td>';
       case 'Minuto': return '<td class="num">' + esc(v) + '\u2032</td>';
       case 'Motivo':
-        if (T && T.cifrado) return '<td class="cifrado"><span class="caja r" title="Cifrado con AES-128: solo el Administrador puede verlo en texto plano">&#128274; cifrado</span>' + esc(v) + '</td>';
+        if (T && T.cifrado) return '<td class="cifrado"><span class="caja r" title="Cifrado con AES-128: solo el Administrador y el Cuerpo técnico pueden verlo en texto plano">&#128274; cifrado</span>' + esc(v) + '</td>';
         return '<td>' + esc(v) + '</td>';
     }
     if (typeof v === 'number') return '<td class="num">' + nro(v) + '</td>';
@@ -640,7 +641,7 @@
     T = { cols: d.columns, rows: d.rows, vista: [], q: '', sc: -1, sd: 1, pag: 1, tam: 20, fcol: fc, fval: '', cifrado: !!d.cifrado };
     $('#contenido').innerHTML =
       '<h2 class="titulo">' + esc(c.titulo) + '</h2><p class="sub">' + esc(c.desc) + '</p>' +
-      (T.cifrado ? '<p class="sub">El motivo viaja cifrado (AES-128). Ingresá como <b>Administrador</b> para verlo en texto plano.</p>' : '') +
+      (T.cifrado ? '<p class="sub">El motivo viaja cifrado (AES-128). Ingresá como <b>Administrador</b> o <b>Cuerpo técnico</b> para verlo en texto plano.</p>' : '') +
       '<div class="barra"><button class="btn" id="volver">◄ Volver</button>' +
       '<input class="campo buscar" id="q" type="search" placeholder="Buscar…" autocomplete="off">' +
       (fc >= 0 ? '<select class="campo" id="filtro"><option value="">' + esc(c.filtro) + ': todos</option>' +
@@ -1084,17 +1085,22 @@
   //   de los reportes solo "Ocupación publicitaria".
   // Cargador de resultados: ABM de partidos (con penales), goles, eventos, tarjetas, sustituciones, alineaciones y arbitrajes
   //   (sin baja, sin Importar); consulta los datos deportivos (sin Publicidad); sin reportes.
+  // Cuerpo técnico: ABM de alineaciones y cambios de convocatoria (alta y baja, sin modificación, sin Importar);
+  //   consulta los catálogos de equipos, sedes y partidos (sin Publicidad ni Árbitros); sin reportes.
   // Consulta: consultar + reportes, sin ABM. Convocatoria se ve en ambos perfiles:
-  // el motivo llega cifrado para Consulta y en claro para Administrador (lo decide el backend).
+  // el motivo llega cifrado para Consulta y en claro para Administrador y Cuerpo técnico (lo decide el backend).
   // El backend (app.py, ROL_PERMISOS) valida lo mismo en cada /api/*; esto solo adapta la interfaz.
   var PUBLICIDAD = ['anunciantes', 'campanias', 'publicidades', 'espacios'];
   var RESULTADOS = ['partidos', 'goles', 'eventos', 'amonestaciones', 'sustituciones', 'alineaciones', 'arbitrajes'];
+  var CUERPO_TECNICO = ['alineaciones', 'cambios-convocatoria'];
+  var DATOS_CUERPO_TECNICO = ['partidos', 'selecciones', 'jugadores', 'convocatoria', 'tecnicos', 'sedes', 'goles', 'tarjetas'];
   var SIN_PUBLICIDAD = CAMPOS.map(function (c) { return c.id; }).filter(function (id) { return id !== 'publicidad' && id !== 'convocatoria'; });
   // abmEntidades / datos / reportesIds: null = todos; baja: puede eliminar
   var PERMISOS = {
     'Administrador':          { abm: true,  importar: true,  reportes: true,  abmEntidades: null,      baja: true,  datos: null,                    reportesIds: null },
     'Gestor de publicidad':   { abm: true,  importar: false, reportes: true,  abmEntidades: PUBLICIDAD, baja: false, datos: ['publicidad', 'sedes'], reportesIds: ['publicidad'] },
     'Cargador de resultados': { abm: true,  importar: false, reportes: false, abmEntidades: RESULTADOS, baja: false, datos: SIN_PUBLICIDAD,         reportesIds: [] },
+    'Cuerpo técnico':         { abm: true,  importar: false, reportes: false, abmEntidades: CUERPO_TECNICO, baja: true, datos: DATOS_CUERPO_TECNICO, reportesIds: [] },
     'Consulta':               { abm: false, importar: false, reportes: true,  abmEntidades: [],         baja: false, datos: null,                    reportesIds: null }
   };
   var ROLES = Object.keys(PERMISOS);

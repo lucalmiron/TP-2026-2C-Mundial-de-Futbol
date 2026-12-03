@@ -13,6 +13,8 @@
 --Creacion de certificado y clave simétrica para cifrado de datos sensibles.
 --Ejecutar en la base MUNDIAL (o MUNDIALtesting) DESPUES de crear tablas y ANTES
 --de ejecutar importadores o SPs que cifren/descifren.
+use MUNDIAL
+go
 
 -- Ejecutar en la base seleccionada por el instalador.
 GO
