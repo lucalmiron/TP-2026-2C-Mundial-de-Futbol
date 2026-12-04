@@ -12,7 +12,8 @@
 --Entrega 8: Seguridad y Respaldo - Fase A (Cifrado)
 --SPs para cifrar/descifrar Motivo de equipos.CambioConvocatoria.
 --Ejecutar DESPUES de 97_Seguridad_Cifrado_Claves.sql.
-
+use MUNDIAL
+go
 -- Ejecutar en la base seleccionada por el instalador.
 GO
 
