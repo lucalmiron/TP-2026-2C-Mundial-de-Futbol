@@ -83,9 +83,8 @@ BEGIN
     -- NO puede ejecutar cambio de convocatoria (es del cuerpo técnico/médico)
     DENY EXECUTE ON SPTRANS.uspCambioConvocatoria_Registrar TO [rol_CargadorResultados];
     DENY EXECUTE ON SPTRANS.uspCambioConvocatoria_Bajar TO [rol_CargadorResultados];
-    -- NO puede ejecutar alineación (es del cuerpo técnico/DT)
-    DENY EXECUTE ON SP.uspAlineacion_Registrar TO [rol_CargadorResultados];
-    DENY EXECUTE ON SP.uspAlineacion_Bajar TO [rol_CargadorResultados];
+    -- NO puede descifrar motivo de convocatoria (es del cuerpo técnico)
+    DENY EXECUTE ON SP.uspSeguridad_DescifrarMotivoCambioConvocatoria TO [rol_CargadorResultados];
     -- Puede leer catálogos
     GRANT SELECT ON SCHEMA::equipos TO [rol_CargadorResultados];
     GRANT SELECT ON SCHEMA::sedes TO [rol_CargadorResultados];
@@ -126,8 +125,8 @@ BEGIN
     GRANT EXECUTE ON SP.uspAnuncianteCampania_Bajar TO [rol_GestorPublicidad];
     GRANT EXECUTE ON SP.uspPublicidadPais_Registrar TO [rol_GestorPublicidad];
     GRANT EXECUTE ON SP.uspPublicidadPais_Bajar TO [rol_GestorPublicidad];
-    -- NO puede ejecutar SP de otros dominios
-    DENY EXECUTE ON SCHEMA::SPTRANS TO [rol_GestorPublicidad];
+    -- NO puede descifrar motivo de convocatoria (es del cuerpo técnico)
+    DENY EXECUTE ON SP.uspSeguridad_DescifrarMotivoCambioConvocatoria TO [rol_GestorPublicidad];
     DENY EXECUTE ON SP.uspReporte_Goleadores TO [rol_GestorPublicidad];
     -- NO escribe directamente en tablas
     DENY INSERT, UPDATE, DELETE ON SCHEMA::publicidad TO [rol_GestorPublicidad];
@@ -149,8 +148,8 @@ BEGIN
     GRANT SELECT ON SCHEMA::partidos TO [rol_Consulta];
     GRANT SELECT ON SCHEMA::arbitros TO [rol_Consulta];
     GRANT SELECT ON SCHEMA::publicidad TO [rol_Consulta];
-    -- NO ejecuta SP de ABM
-    -- NO escribe en tablas
+    -- NO puede descifrar motivo de convocatoria (es del cuerpo técnico)
+    DENY EXECUTE ON SP.uspSeguridad_DescifrarMotivoCambioConvocatoria TO [rol_Consulta];
     DENY INSERT, UPDATE, DELETE ON SCHEMA::equipos TO [rol_Consulta];
     DENY INSERT, UPDATE, DELETE ON SCHEMA::sedes TO [rol_Consulta];
     DENY INSERT, UPDATE, DELETE ON SCHEMA::partidos TO [rol_Consulta];
@@ -161,6 +160,8 @@ BEGIN
     -- Puede ejecutar SPs de cambio de convocatoria (viven en SPTRANS)
     GRANT EXECUTE ON SPTRANS.uspCambioConvocatoria_Registrar TO [rol_CuerpoTecnico];
     GRANT EXECUTE ON SPTRANS.uspCambioConvocatoria_Bajar TO [rol_CuerpoTecnico];
+    -- Puede descifrar el motivo de convocatoria (lo registra y necesita leerlo)
+    GRANT EXECUTE ON SP.uspSeguridad_DescifrarMotivoCambioConvocatoria TO [rol_CuerpoTecnico];
     -- Puede ejecutar SPs de alineación (viven en SP) - DT arma la formación
     GRANT EXECUTE ON SP.uspAlineacion_Registrar TO [rol_CuerpoTecnico];
     GRANT EXECUTE ON SP.uspAlineacion_Bajar TO [rol_CuerpoTecnico];
